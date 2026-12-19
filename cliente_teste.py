@@ -5,16 +5,18 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 
-def _extrair(resultado):
+def _extrair(resultado, lista=False):
     """Devolve o JSON de uma resposta de tool, qualquer que seja a versão do SDK."""
     estruturado = getattr(resultado, "structuredContent", None)
     if estruturado is not None:
         # Tools que devolvem list vêm embrulhadas em {"result": [...]}
         if isinstance(estruturado, dict) and set(estruturado) == {"result"}:
             return estruturado["result"]
-        return estruturado
+        return [estruturado] if lista else estruturado
     itens = [json.loads(c.text) for c in resultado.content if hasattr(c, "text")]
     # Versões antigas devolvem uma lista como vários blocos de texto
+    if lista:
+        return itens
     return itens[0] if len(itens) == 1 else itens
 
 
@@ -33,7 +35,7 @@ async def main() -> dict:
             return {
                 "tools": nomes,
                 "criar_resultado": _extrair(criar),
-                "listar_resultado": _extrair(listar),
+                "listar_resultado": _extrair(listar, lista=True),
             }
 
 
